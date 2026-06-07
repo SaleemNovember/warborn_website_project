@@ -1,0 +1,46 @@
+.HomeWallpaer-img {
+    width: 100%;
+    display: block;
+    border:solid 3px #3a3020;
+}
+
+
+
+.main-content {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    padding: 20px;
+    justify-content:space-between;
+}
+
+.news-section {
+    border: solid 1px;
+    display: flex;
+    flex-direction: column;
+    flex: 2;
+    align-items: center;
+    padding: 20px;
+    margin: 20px 0px;
+    max-width: 100%;
+}
+
+.login-section {
+    border: solid 1px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    align-items: center;
+    padding: 20px 50px 20px 30px;
+    margin: 20px 0px;
+    max-width: 100%;
+}
+
+.login-section a {
+    align-self: flex-end;
+    cursor: pointer;
+}
+
+.login-section a:hover {
+    color: wheat;
+}

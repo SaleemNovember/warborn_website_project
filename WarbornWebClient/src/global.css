@@ -1,0 +1,77 @@
+@font-face {
+    font-family: Egle Lake;
+    src: url("./assets/fonts/EagleLake-Regular.ttf");
+}
+
+* {
+    background-color: #0d0b07;
+    color: #e8c96a;
+    font-family: Egle Lake, serif;
+}
+
+* button {
+    margin: 5px;
+    padding: 8px 20px;
+    background: none;
+    border: 1px solid #c9a84c;
+    color: #c9a84c;
+    font-family: "Egle Lake", serif;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+* button:hover {
+    background: #c9a84c;
+    color: #0d0b07;
+}
+
+* button:active {
+    background: #3a3020;
+    color: #0d0b07;
+}
+
+.welcome-text h1 {
+    color: #e8c96a;
+    text-align: center;
+    text-shadow: 2px 2px 5px #c9a84c;
+    margin-bottom: 0;
+    font-family: Egle Lake, serif;
+    font-size: 3rem;
+}
+
+.welcome-text h2 {
+    color: #8a7f6e;
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 30px;
+    font-family: serif;
+    font-size: 1rem;
+}
+
+.text-input {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 500px;
+    margin: 10px auto;
+}
+
+.text-input input {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 5px;
+    background: #1a1610;
+    border: 1px solid #3a3020;
+    color: #e8e0d0;
+    border-radius: 4px;
+}
+
+.text-input textarea {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 5px;
+    background: #1a1610;
+    border: 1px solid #3a3020;
+    color: #e8e0d0;
+    border-radius: 4px;
+}

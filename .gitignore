@@ -1,0 +1,35 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Frontend
+WarbornWebClient/node_modules/
+WarbornWebClient/dist/
+WarbornWebClient/dist-ssr/
+WarbornWebClient/*.local
+WarbornWebClient/.env
+
+# Backend
+WarbornWebAPI/bin/
+WarbornWebAPI/obj/
+WarbornWebAPI/appsettings.json
+WarbornWebAPI/.vs/
+WarbornWebAPI/*.http
+WarbornWebAPI/*.csproj.user
+WarbornWebAPI/Properties/launchSettings.json
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,0 +1,61 @@
+.navbar {
+    margin-top: 10px;
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+}
+
+.navbar a {
+    margin: 10px;
+    border: hidden;
+    border-radius: 10px;
+    color: #e8c96a;
+    text-align: center;
+    text-decoration: none;
+    font-family: Egle Lake, serif;
+    font-size: 1.5rem;
+    padding: 10px;
+}
+
+.navbar span {
+    margin-left: auto;
+    margin-right: 20px;
+}
+
+.navbar a:hover {
+    background: #3a3020;
+    color: aliceblue;
+  
+}
+
+.navbar a:active {
+    background: #c9a84c;
+    color: #e8c96a;
+}
+
+.navbar button {
+    margin: 5px;
+    padding: 8px 20px;
+    background: none;
+    border: 1px solid #c9a84c;
+    color: #c9a84c;
+    font-family: "Egle Lake", serif;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.navbar button:hover {
+    background: #c9a84c;
+    color: #0d0b07;
+}
+
+.navbar button:active {
+    background: #3a3020;;
+    color: #0d0b07;
+}
+
+.navbar-line {
+    margin: 10px 10px;
+    border: 0;
+    border-top: 1px solid burlywood;
+}
