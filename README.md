@@ -1,5 +1,5 @@
 # Warborn Website
-v0.1.0
+v0.1.1
 
 Mount & Blade Bannerlord Asia community website built with React and ASP.NET Core.
 
@@ -33,7 +33,7 @@ Clone the repo
 4. `npm install`
 5. `npm run dev`
 
-## Features (v0.1.0)
+## Features (v0.1.1)
 - Member registration and login (JWT auth)
 - Clan system (create, join, leave, disband)
 - Public member and clan browsing

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using WarbornWebAPI.Data;
 using WarbornWebAPI.DTOs;
-using System.Runtime.InteropServices;
 
 namespace WarbornWebAPI.Controllers
 {
@@ -27,6 +26,7 @@ namespace WarbornWebAPI.Controllers
                     m.Name,
                     m.DuelRank,
                     m.ClanId,
+                    m.ClanName,
                     m.ClanRole,
                     m.Role,
                     m.CreateAt
@@ -46,6 +46,7 @@ namespace WarbornWebAPI.Controllers
                     m.Name,
                     m.DuelRank,
                     m.ClanId,
+                    m.ClanName,
                     m.ClanRole,
                     m.Role,
                     m.CreateAt
@@ -70,6 +71,7 @@ namespace WarbornWebAPI.Controllers
                 return NotFound("Member not found");
 
             member.ClanId = request.ClanId;
+            member.ClanName = request.ClanName;
             member.DuelRank = request.DuelRank;
             member.ClanRole = request.ClanRole;
 

@@ -89,6 +89,7 @@ namespace WarbornWebAPI.Controllers
             await _db.SaveChangesAsync();
 
             member.ClanId = clan.Id;
+            member.ClanName = clan.Name;
             member.ClanRole = "Leader";
             await _db.SaveChangesAsync();
 
@@ -150,6 +151,11 @@ namespace WarbornWebAPI.Controllers
             if (member.ClanId != id || member.ClanRole != "Leader")
                 return Forbid();
 
+            var clan = await _db.Clans.FindAsync(id);
+
+            if (clan == null)
+                return NotFound();
+
             var JoinClanRequest = await _db.JoinClanRequests.FirstOrDefaultAsync(j => j.ClanId == id && j.MemberId == memberId && j.Status == "Pending");
 
             if (JoinClanRequest == null)
@@ -161,6 +167,7 @@ namespace WarbornWebAPI.Controllers
                 return NotFound();
 
             newMember.ClanId = id;
+            newMember.ClanName = clan.Name;
             newMember.ClanRole = "Militia";
             JoinClanRequest.Status = "Accepted";
             await _db.SaveChangesAsync();
@@ -213,6 +220,7 @@ namespace WarbornWebAPI.Controllers
                 return NotFound("Member not found in this clan.");
 
             memberToKick.ClanId = null;
+            memberToKick.ClanName = null;
             memberToKick.ClanRole = "Militia";
             await _db.SaveChangesAsync();
             return Ok();
@@ -234,6 +242,7 @@ namespace WarbornWebAPI.Controllers
                 return BadRequest("You are the leader. Transfer leadership or disband the clan before leaving.");
 
             member.ClanId = null;
+            member.ClanName = null;
             member.ClanRole = "Militia";
             await _db.SaveChangesAsync();
             return Ok();
@@ -292,6 +301,7 @@ namespace WarbornWebAPI.Controllers
             foreach (var m in members)
             {
                 m.ClanId = null;
+                m.ClanName = null;
                 m.ClanRole = "Militia";
             }
 

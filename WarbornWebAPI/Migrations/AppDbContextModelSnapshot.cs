@@ -92,6 +92,9 @@ namespace WarbornWebAPI.Migrations
                     b.Property<int?>("ClanId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ClanName")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("ClanRole")
                         .IsRequired()
                         .HasColumnType("longtext");

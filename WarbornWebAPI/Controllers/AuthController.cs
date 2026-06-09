@@ -69,6 +69,7 @@ namespace WarbornWebAPI.Controllers
                 role = member.Role,
                 duelRank = member.DuelRank,
                 clanId = member.ClanId,
+                clanName = member.ClanName,
                 clanRole = member.ClanRole,
                 createAt = member.CreateAt
             });
