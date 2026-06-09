@@ -6,7 +6,7 @@ import { loginUser } from "../services/api"
 import { deleteAccount } from "../services/api"
 import { useAuth } from "../context/AuthContext"
 import "../global.css"
-import "./Home.css"
+import "./pages-css/Home.css"
 import HomeWallpaper from "../assets/home_page_header_img.png"
 import { TextInput } from "../components/TextInput"
 import { ErrorMessage } from "../components/ErrorMessage"
@@ -42,15 +42,17 @@ export const Login = () => {
 
         try {
             const data = await loginUser({ email: form.email, password: form.password })
+            console.log("login response:", data)
             login(data.token, {
                 name: data.name,
                 role: data.role,
                 duelRank: data.duelRank,
                 clanId: data.clanId,
+                clanName: data.clanName,
                 clanRole: data.clanRole,
                 createAt: data.createAt
             })
-            navigate("/Home")
+            navigate("/")
         } catch (err) {
             setError(err.message)
         } finally {
@@ -93,7 +95,7 @@ export const LoggedIn = () => {
 
     const handleLogout = () => {
         logout()
-        navigate("/Home")
+        navigate("/")
     }
 
     const handleDeleteAccount = async () => {
@@ -106,7 +108,7 @@ export const LoggedIn = () => {
         try {
             await deleteAccount(token)
             logout()
-            navigate("/Home")
+            navigate("/")
         } catch (err) {
             setError(err.message)
         }
@@ -118,12 +120,12 @@ export const LoggedIn = () => {
         <div className="login-section">
             <div style={{ fontSize: "2rem" }}>User Info</div>
             <ul>
-                <li>Name: {user.name ? user.name : "-"}</li>
-                <li>Role: {user.role ? user.role : "-"}</li>
-                <li>Duel Rank: {user.duelRank ? user.duelRank : "-"} </li>
-                <li>Clan: {user.clanId ? user.clanId : "-"}</li>
-                <li>Clan Role: {user.clanRole ? user.clanRole : "-"} </li>
-                <li>Member since: {joinDate ? joinDate : "-"}</li>
+                <li>Name: {user.name ?? "-"}</li>
+                <li>Role: {user.role ?? "-"}</li>
+                <li>Duel Rank: {user.duelRank ?? "-"} </li>
+                <li>Clan: {user.clanName ?? "-"}</li>
+                <li>Clan Role: {user.clanRole ?? "-"} </li>
+                <li>Member since: {joinDate ?? "-"}</li>
             </ul>
             <button type="button" onClick={handleLogout}>Logout</button>
             <button type="button" onClick={handleDeleteAccount}>Delete User</button>

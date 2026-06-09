@@ -11,7 +11,7 @@ const Navbar = () => {
     return (
         <>
             <nav className="navbar">
-                <Link to="/Home">Home</Link>
+                <Link to="/">Home</Link>
                 <Link to="/member">Member</Link>
                 <Link to="/clan">Clan</Link>
                 <Link to="/event">Event</Link>
@@ -20,7 +20,7 @@ const Navbar = () => {
                 <span>
                     {isLoggedIn
                         ? <span>{user.name} <button onClick={() => logout()}>Logout</button></span>
-                        : <button onClick={() => navigate("/Home#login-section")}>Login</button>
+                        : <button onClick={() => navigate("/#login-section")}>Login</button>
                     }
                 </span>
             </nav>

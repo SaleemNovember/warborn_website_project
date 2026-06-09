@@ -5,7 +5,7 @@ import { registerUser } from "../services/api"
 import { TextInput } from "../components/TextInput"
 import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
-import "./Register.css"
+import "./pages-css/Register.css"
 
 export const Register = () => {
     const navigate = useNavigate()
@@ -50,7 +50,7 @@ export const Register = () => {
                 email: form.email,
                 password: form.password,
             })
-            navigate("/Home", { state: { registered: true } })
+            navigate("/", { state: { registered: true } })
         } catch (err) {
             setError(err.message)
         } finally {
@@ -99,7 +99,7 @@ export const Register = () => {
                         </button>
                     </div>
 
-                    <p>Already a member ? <Link to="/Home#login-section">login</Link></p>
+                    <p>Already a member ? <Link to="/#login-section">login</Link></p>
                 </div>
             </main>
         </div>

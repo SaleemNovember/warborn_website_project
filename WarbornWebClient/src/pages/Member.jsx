@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react"
 import { getMembers } from "../services/api"
 import { useAuth } from "../context/AuthContext"
+import { SearchBar } from "../components/SearchBar"
 import "../global.css"
-import "./Member.css"
+import "./pages-css/Member.css"
 
 const Member = () => {
 
@@ -11,7 +12,7 @@ const Member = () => {
     const [loading, setLoading] = useState(false)
     const [searchVaule, setSearchValue] = useState("")
     const [selectedMember, setSelectedMember] = useState(null)
-    
+
     const filteredMembers = members.filter((m) => {
         return m.name.toLowerCase().includes(searchVaule.toLowerCase())
     })
@@ -38,20 +39,10 @@ const Member = () => {
             <h1 style={{ fontFamily: "serif", color: "white", fontSize: "medium", marginTop: "20px" }}>
                 Here you can find any member of our Community use our search tool</h1>
             <div className="member">
-                <SearchBar searchVaule={searchVaule} setSearchValue={setSearchValue} />
+                <SearchBar label="Find Member :" value={searchVaule} onChange={setSearchValue} />
             </div>
             <MemberList members={filteredMembers} setSelectedMember={setSelectedMember} />
             <MemberDetail selectedMember={selectedMember} />
-        </div>
-    )
-}
-
-const SearchBar = ({ searchVaule, setSearchValue }) => {
-
-    return (
-        <div>
-            <span>Find Member : </span>
-            <input type="text" value={searchVaule} onChange={(e) => setSearchValue(e.target.value)}></input>
         </div>
     )
 }
@@ -92,11 +83,11 @@ const MemberDetail = ({ selectedMember }) => {
         <div className="memberDetail">
             <h2>Member Detail</h2>
             <ul>
-                <li>Name: {selectedMember.name ? selectedMember.name : "-"}</li>
-                <li>Duel Rank: {selectedMember.duelRank ? selectedMember.duelRank : "-"} </li>
-                <li>Clan: {selectedMember.clan ? selectedMember.clan : "-"}</li>
-                <li>Clan Rank: {selectedMember.clanRank ? selectedMember.clanRank : "-"} </li>
-                <li>Member since: {joinDate ? joinDate : "-"}</li>
+                <li>Name: {selectedMember.name ?? "-"}</li>
+                <li>Duel Rank: {selectedMember.duelRank ?? "-"} </li>
+                <li>Clan: {selectedMember.clanName ?? "-"}</li>
+                <li>Clan Role: {selectedMember.clanRole ?? "-"} </li>
+                <li>Member since: {joinDate ?? "-"}</li>
             </ul>
         </div>
     )

@@ -1,0 +1,15 @@
+.clan-member-list {
+    border: solid 1px;
+    margin: 20px 0px;
+    padding: 20px;
+    width: 95%;
+    align-self: center;
+}
+
+.clan-detail {
+    border: solid 1px;
+    margin: 20px 0px;
+    padding: 20px;
+    width: 95%;
+    align-self: center;
+}

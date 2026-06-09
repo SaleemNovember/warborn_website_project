@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext"
 import { TextInput } from "../components/TextInput"
 import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
-import "./CreateClan.css"
+import "./pages-css/CreateClan.css"
 
 export const CreateClan = () => {
     const { token, updateUser } = useAuth()

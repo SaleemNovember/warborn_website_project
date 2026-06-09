@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { getClans, getMembers } from "../services/api"
 import { useAuth } from "../context/AuthContext"
+import { SearchBar } from "../components/SearchBar"
 import "../global.css"
-import "./Clan.css"
+import "./pages-css/Clan.css"
 
 const Clan = () => {
 
@@ -63,10 +64,10 @@ const Clan = () => {
             <h1 style={{ fontFamily: "serif", color: "white", fontSize: "medium", marginTop: "20px" }}>
                 Here you can find any member of our Community use our search tool</h1>
             <div className="clan">
-                <SearchBar searchVaule={searchVaule} setSearchValue={setSearchValue} />
+                <SearchBar label="Find Clan :" value={searchVaule} onChange={setSearchValue} />
                 {isLoggedIn && (
                     isUserHasClan
-                        ? <button>Manage Your Clan</button>
+                        ? <button onClick={() => navigate("/clan/manage")}>Manage Your Clan</button>
                         : <button onClick={() => navigate("/clan/create")}>Create New Clan</button>
                 )}
             </div>
@@ -77,18 +78,7 @@ const Clan = () => {
     )
 }
 
-const SearchBar = ({ searchVaule, setSearchValue }) => {
-
-    return (
-        <div>
-            <span >Find Clan : </span>
-            <input style={{ marginRight: "20px" }} type="text" value={searchVaule} onChange={(e) => setSearchValue(e.target.value)}></input>
-        </div>
-    )
-}
-
 const ClanList = ({ clans, setSelectedClan }) => {
-
     return (
         <div className="clan-list">
             <h2>Clan List</h2>
@@ -121,10 +111,10 @@ const ClanDetail = ({ selectedClan }) => {
         <div className="clan-detail">
             <h2>Clan Detail</h2>
             <ul>
-                <li>Name: {selectedClan.name ? selectedClan.name : "-"}</li>
-                <li>Clan Rank: {selectedClan.clanRank ? selectedClan.clanRank : "-"}</li>
-                <li>Description: {selectedClan.description ? selectedClan.description : "-"}</li>
-                <li>Establish since: {joinDate ? joinDate : "-"}</li>
+                <li>Name: {selectedClan.name ?? "-"}</li>
+                <li>Clan Rank: {selectedClan.clanRank ?? "-"}</li>
+                <li>Description: {selectedClan.description ?? "-"}</li>
+                <li>Establish since: {joinDate ?? "-"}</li>
             </ul>
             <button>Send Join Request</button>
         </div>
