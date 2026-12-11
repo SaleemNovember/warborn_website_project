@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WarbornWebAPI.Common;
+using WarbornWebAPI.Common.Exceptions;
 using WarbornWebAPI.Data;
 using WarbornWebAPI.DTOs;
 using WarbornWebAPI.Models;
@@ -28,7 +29,7 @@ namespace WarbornWebAPI.Services
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<ServiceResult<ClanResponse>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<ClanResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             var clan = await _db.Clans
                 .Where(c => c.Id == id)
@@ -42,23 +43,23 @@ namespace WarbornWebAPI.Services
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (clan == null)
-                return ServiceResult<ClanResponse>.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
-            return ServiceResult<ClanResponse>.Success(clan);
+            return clan;
         }
 
-        public async Task<ServiceResult<ClanResponse>> CreateAsync(int memberId, CreateClanDto request, CancellationToken cancellationToken = default)
+        public async Task<ClanResponse> CreateAsync(int memberId, CreateClanDto request, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
-                return ServiceResult<ClanResponse>.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             if (member.ClanId != null)
-                return ServiceResult<ClanResponse>.Failure(ServiceError.BadRequest("You are already in a clan."));
+                throw new BadRequestException("You are already in a clan.");
 
             if (await _db.Clans.AnyAsync(c => c.Name == request.Name, cancellationToken))
-                return ServiceResult<ClanResponse>.Failure(ServiceError.BadRequest("Clan name already exists."));
+                throw new BadRequestException("Clan name already exists.");
 
             var clan = new Clan
             {
@@ -76,35 +77,35 @@ namespace WarbornWebAPI.Services
             member.ClanRole = ClanRoles.Leader;
             await _db.SaveChangesAsync(cancellationToken);
 
-            return ServiceResult<ClanResponse>.Success(new ClanResponse(
+            return new ClanResponse(
                 clan.Id,
                 clan.Name,
                 clan.LeaderId,
                 clan.ClanRank,
                 clan.Description,
-                clan.CreateAt));
+                clan.CreateAt);
         }
 
-        public async Task<ServiceResult> JoinAsync(int memberId, int clanId, CancellationToken cancellationToken = default)
+        public async Task JoinAsync(int memberId, int clanId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             if (member.ClanId != null)
-                return ServiceResult.Failure(ServiceError.BadRequest("You are already in a clan."));
+                throw new BadRequestException("You are already in a clan.");
 
             var clan = await _db.Clans.FindAsync(new object?[] { clanId }, cancellationToken);
             if (clan == null)
-                return ServiceResult.Failure(ServiceError.NotFound("Clan not found."));
+                throw new NotFoundException("Clan not found.");
 
             var existingRequest = await _db.JoinClanRequests.AnyAsync(
                 j => j.ClanId == clanId && j.MemberId == member.Id && j.Status == JoinRequestStatuses.Pending,
                 cancellationToken);
 
             if (existingRequest)
-                return ServiceResult.Failure(ServiceError.BadRequest("You already have a pending request for this clan."));
+                throw new BadRequestException("You already have a pending request for this clan.");
 
             var joinRequest = new JoinClanRequest
             {
@@ -115,138 +116,132 @@ namespace WarbornWebAPI.Services
 
             _db.JoinClanRequests.Add(joinRequest);
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult> AcceptMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
+        public async Task AcceptMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             if (member.ClanId != clanId || member.ClanRole != ClanRoles.Leader)
-                return ServiceResult.Failure(ServiceError.Forbidden());
+                throw new ForbiddenException();
 
             var clan = await _db.Clans.FindAsync(new object?[] { clanId }, cancellationToken);
 
             if (clan == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             var joinRequest = await _db.JoinClanRequests.FirstOrDefaultAsync(
                 j => j.ClanId == clanId && j.MemberId == targetMemberId && j.Status == JoinRequestStatuses.Pending,
                 cancellationToken);
 
             if (joinRequest == null)
-                return ServiceResult.Failure(ServiceError.NotFound("Join request not found."));
+                throw new NotFoundException("Join request not found.");
 
             var newMember = await _db.Members.FindAsync(new object?[] { targetMemberId }, cancellationToken);
 
             if (newMember == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             newMember.ClanId = clanId;
             newMember.ClanName = clan.Name;
             newMember.ClanRole = ClanRoles.Militia;
             joinRequest.Status = JoinRequestStatuses.Accepted;
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult> RejectMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
+        public async Task RejectMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             if (member.ClanId != clanId || member.ClanRole != ClanRoles.Leader)
-                return ServiceResult.Failure(ServiceError.Forbidden());
+                throw new ForbiddenException();
 
             var joinRequest = await _db.JoinClanRequests.FirstOrDefaultAsync(
                 j => j.ClanId == clanId && j.MemberId == targetMemberId && j.Status == JoinRequestStatuses.Pending,
                 cancellationToken);
 
             if (joinRequest == null)
-                return ServiceResult.Failure(ServiceError.NotFound("Join request not found."));
+                throw new NotFoundException("Join request not found.");
 
             joinRequest.Status = JoinRequestStatuses.Rejected;
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult> KickMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
+        public async Task KickMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             if (member.ClanId != clanId || member.ClanRole != ClanRoles.Leader)
-                return ServiceResult.Failure(ServiceError.Forbidden());
+                throw new ForbiddenException();
 
             var memberToKick = await _db.Members.FindAsync(new object?[] { targetMemberId }, cancellationToken);
             if (memberToKick == null || memberToKick.ClanId != clanId)
-                return ServiceResult.Failure(ServiceError.NotFound("Member not found in this clan."));
+                throw new NotFoundException("Member not found in this clan.");
 
             ClanMembership.Clear(memberToKick);
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult> LeaveAsync(int memberId, int clanId, CancellationToken cancellationToken = default)
+        public async Task LeaveAsync(int memberId, int clanId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null || member.ClanId != clanId)
-                return ServiceResult.Failure(ServiceError.NotFound("Member not found in this clan."));
+                throw new NotFoundException("Member not found in this clan.");
 
             if (member.ClanRole == ClanRoles.Leader)
-                return ServiceResult.Failure(ServiceError.BadRequest("You are the leader. Transfer leadership or disband the clan before leaving."));
+                throw new BadRequestException("You are the leader. Transfer leadership or disband the clan before leaving.");
 
             ClanMembership.Clear(member);
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult> TransferLeadershipAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
+        public async Task TransferLeadershipAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null || member.ClanId != clanId)
-                return ServiceResult.Failure(ServiceError.NotFound("Member not found in this clan."));
+                throw new NotFoundException("Member not found in this clan.");
 
             if (member.ClanRole != ClanRoles.Leader)
-                return ServiceResult.Failure(ServiceError.BadRequest("Only the leader can transfer leadership."));
+                throw new BadRequestException("Only the leader can transfer leadership.");
 
             var newLeader = await _db.Members.FindAsync(new object?[] { targetMemberId }, cancellationToken);
             if (newLeader == null || newLeader.ClanId != clanId)
-                return ServiceResult.Failure(ServiceError.NotFound("New leader not found in this clan."));
+                throw new NotFoundException("New leader not found in this clan.");
 
             var clan = await _db.Clans.FindAsync(new object?[] { clanId }, cancellationToken);
             if (clan == null)
-                return ServiceResult.Failure(ServiceError.NotFound("Clan not found."));
+                throw new NotFoundException("Clan not found.");
 
             member.ClanRole = ClanRoles.Militia;
             newLeader.ClanRole = ClanRoles.Leader;
             clan.LeaderId = newLeader.Id;
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult> DisbandAsync(int memberId, int clanId, CancellationToken cancellationToken = default)
+        public async Task DisbandAsync(int memberId, int clanId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null || member.ClanId != clanId)
-                return ServiceResult.Failure(ServiceError.NotFound("Member not found in this clan."));
+                throw new NotFoundException("Member not found in this clan.");
 
             if (member.ClanRole != ClanRoles.Leader)
-                return ServiceResult.Failure(ServiceError.BadRequest("Only the leader can disband the clan."));
+                throw new BadRequestException("Only the leader can disband the clan.");
 
             var clan = await _db.Clans.FindAsync(new object?[] { clanId }, cancellationToken);
             if (clan == null)
-                return ServiceResult.Failure(ServiceError.NotFound("Clan not found."));
+                throw new NotFoundException("Clan not found.");
 
             var members = await _db.Members
                 .Where(m => m.ClanId == clanId)
@@ -264,7 +259,6 @@ namespace WarbornWebAPI.Services
             _db.JoinClanRequests.RemoveRange(joinRequests);
             _db.Clans.Remove(clan);
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
     }
 }

@@ -20,23 +20,22 @@ namespace WarbornWebAPI.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterDto request, CancellationToken cancellationToken)
         {
-            var result = await _authService.RegisterAsync(request, cancellationToken);
-            return result.IsSuccess ? Ok() : result.Error!.ToActionResult();
+            await _authService.RegisterAsync(request, cancellationToken);
+            return Ok();
         }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginDto request, CancellationToken cancellationToken)
         {
-            var result = await _authService.LoginAsync(request, cancellationToken);
-            return result.IsSuccess ? Ok(result.Value) : result.Error!.ToActionResult();
+            return Ok(await _authService.LoginAsync(request, cancellationToken));
         }
 
         [Authorize]
         [HttpDelete("delete")]
         public async Task<IActionResult> DeleteAccount(CancellationToken cancellationToken)
         {
-            var result = await _authService.DeleteAccountAsync(User.GetRequiredMemberId(), cancellationToken);
-            return result.IsSuccess ? Ok("Account deleted successfully") : result.Error!.ToActionResult();
+            await _authService.DeleteAccountAsync(User.GetRequiredMemberId(), cancellationToken);
+            return Ok("Account deleted successfully");
         }
     }
 }

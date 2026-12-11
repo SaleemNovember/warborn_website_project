@@ -3,7 +3,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using WarbornWebAPI.Common;
+using WarbornWebAPI.Common.Exceptions;
 using WarbornWebAPI.Data;
 using WarbornWebAPI.DTOs;
 using WarbornWebAPI.Models;
@@ -21,13 +21,13 @@ namespace WarbornWebAPI.Services
             _config = config;
         }
 
-        public async Task<ServiceResult> RegisterAsync(RegisterDto request, CancellationToken cancellationToken = default)
+        public async Task RegisterAsync(RegisterDto request, CancellationToken cancellationToken = default)
         {
             if (await _db.Members.AnyAsync(m => m.Name == request.Name, cancellationToken))
-                return ServiceResult.Failure(ServiceError.BadRequest(new ErrorResponse("Name already exists.")));
+                throw new BadRequestException("Name already exists.");
 
             if (await _db.Members.AnyAsync(m => m.Email == request.Email, cancellationToken))
-                return ServiceResult.Failure(ServiceError.BadRequest(new ErrorResponse("Email already exists.")));
+                throw new BadRequestException("Email already exists.");
 
             var member = new Member
             {
@@ -38,25 +38,21 @@ namespace WarbornWebAPI.Services
 
             _db.Members.Add(member);
             await _db.SaveChangesAsync(cancellationToken);
-
-            return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult<LoginResponse>> LoginAsync(LoginDto request, CancellationToken cancellationToken = default)
+        public async Task<LoginResponse> LoginAsync(LoginDto request, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FirstOrDefaultAsync(m => m.Email == request.Email, cancellationToken);
 
             if (member == null)
-                return ServiceResult<LoginResponse>.Failure(
-                    ServiceError.Unauthorized(new ErrorResponse("Invalid email or password")));
+                throw new UnauthorizedException("Invalid email or password");
 
             if (!BCrypt.Net.BCrypt.Verify(request.Password, member.Password))
-                return ServiceResult<LoginResponse>.Failure(
-                    ServiceError.Unauthorized(new ErrorResponse("Invalid email or password")));
+                throw new UnauthorizedException("Invalid email or password");
 
             var token = GenerateToken(member);
 
-            return ServiceResult<LoginResponse>.Success(new LoginResponse(
+            return new LoginResponse(
                 token,
                 member.Name,
                 member.Role,
@@ -64,20 +60,18 @@ namespace WarbornWebAPI.Services
                 member.ClanId,
                 member.ClanName,
                 member.ClanRole,
-                member.CreateAt));
+                member.CreateAt);
         }
 
-        public async Task<ServiceResult> DeleteAccountAsync(int memberId, CancellationToken cancellationToken = default)
+        public async Task DeleteAccountAsync(int memberId, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
-                return ServiceResult.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
             _db.Members.Remove(member);
             await _db.SaveChangesAsync(cancellationToken);
-
-            return ServiceResult.Success();
         }
 
         private string GenerateToken(Member member)

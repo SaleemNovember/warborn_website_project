@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using WarbornWebAPI.Common;
+using WarbornWebAPI.Common.Exceptions;
 using WarbornWebAPI.Data;
 using WarbornWebAPI.DTOs;
 
@@ -29,7 +29,7 @@ namespace WarbornWebAPI.Services
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<ServiceResult<MemberResponse>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<MemberResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members
                 .Where(m => m.Id == id)
@@ -45,17 +45,17 @@ namespace WarbornWebAPI.Services
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (member == null)
-                return ServiceResult<MemberResponse>.Failure(ServiceError.NotFound());
+                throw new NotFoundException();
 
-            return ServiceResult<MemberResponse>.Success(member);
+            return member;
         }
 
-        public async Task<ServiceResult> UpdateAsync(int id, UpdateMemberDto request, CancellationToken cancellationToken = default)
+        public async Task UpdateAsync(int id, UpdateMemberDto request, CancellationToken cancellationToken = default)
         {
             var member = await _db.Members.FindAsync(new object?[] { id }, cancellationToken);
 
             if (member == null)
-                return ServiceResult.Failure(ServiceError.NotFound("Member not found"));
+                throw new NotFoundException("Member not found");
 
             member.ClanId = request.ClanId;
             member.ClanName = request.ClanName;
@@ -63,7 +63,6 @@ namespace WarbornWebAPI.Services
             member.ClanRole = request.ClanRole;
 
             await _db.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success();
         }
     }
 }
