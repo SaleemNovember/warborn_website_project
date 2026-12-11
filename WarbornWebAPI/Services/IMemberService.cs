@@ -6,6 +6,6 @@ namespace WarbornWebAPI.Services
     {
         Task<List<MemberResponse>> GetAllAsync(CancellationToken cancellationToken = default);
         Task<MemberResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task UpdateAsync(int id, UpdateMemberDto request, CancellationToken cancellationToken = default);
+        Task UpdateAsync(int id, UpdateMemberDto request, int actingMemberId, bool isAdmin, CancellationToken cancellationToken = default);
     }
 }

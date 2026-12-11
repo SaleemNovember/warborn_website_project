@@ -12,5 +12,10 @@ namespace WarbornWebAPI.Common
                 ? memberId
                 : throw new InvalidOperationException("Authenticated principal is missing a valid name identifier claim.");
         }
+
+        public static bool IsAdmin(this ClaimsPrincipal principal)
+        {
+            return principal.IsInRole(MemberRoles.Admin);
+        }
     }
 }

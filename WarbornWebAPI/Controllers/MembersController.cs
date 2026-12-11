@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WarbornWebAPI.Common;
 using WarbornWebAPI.DTOs;
 using WarbornWebAPI.Services;
 
@@ -32,7 +33,13 @@ namespace WarbornWebAPI.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateMember(int id, UpdateMemberDto request, CancellationToken cancellationToken)
         {
-            await _memberService.UpdateAsync(id, request, cancellationToken);
+            await _memberService.UpdateAsync(
+                id,
+                request,
+                User.GetRequiredMemberId(),
+                User.IsAdmin(),
+                cancellationToken);
+
             return Ok("Member updated successfully");
         }
     }

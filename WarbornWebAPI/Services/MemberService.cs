@@ -50,17 +50,17 @@ namespace WarbornWebAPI.Services
             return member;
         }
 
-        public async Task UpdateAsync(int id, UpdateMemberDto request, CancellationToken cancellationToken = default)
+        public async Task UpdateAsync(int id, UpdateMemberDto request, int actingMemberId, bool isAdmin, CancellationToken cancellationToken = default)
         {
+            if (id != actingMemberId && !isAdmin)
+                throw new ForbiddenException("You can only update your own profile.");
+
             var member = await _db.Members.FindAsync(new object?[] { id }, cancellationToken);
 
             if (member == null)
                 throw new NotFoundException("Member not found");
 
-            member.ClanId = request.ClanId;
-            member.ClanName = request.ClanName;
             member.DuelRank = request.DuelRank;
-            member.ClanRole = request.ClanRole;
 
             await _db.SaveChangesAsync(cancellationToken);
         }
