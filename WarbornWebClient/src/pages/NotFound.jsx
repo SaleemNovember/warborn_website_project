@@ -10,8 +10,8 @@ const NotFound = () => {
             <header className="welcome-text">
                 <h1>404</h1>
             </header>
-            <p style={{ textAlign: "center" }}>The page you are looking for does not exist.</p>
-            <p style={{ textAlign: "center" }}>
+            <p className="page-intro">The page you are looking for does not exist.</p>
+            <p className="center-text">
                 <Link to="/">Back to home</Link>
             </p>
         </div>

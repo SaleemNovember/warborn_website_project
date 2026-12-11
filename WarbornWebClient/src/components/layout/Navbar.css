@@ -1,61 +1,97 @@
 .navbar {
-    margin-top: 10px;
-    margin-bottom: 0;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.navbar__toggle {
+    display: none;
+    margin-left: auto;
+    padding: var(--space-2) var(--space-3);
+    line-height: 1;
+}
+
+.navbar__links {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
 }
 
 .navbar a {
-    margin: 10px;
-    border: hidden;
-    border-radius: 10px;
-    color: #e8c96a;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    color: var(--color-gold-soft);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
     text-align: center;
     text-decoration: none;
-    font-family: Egle Lake, serif;
-    font-size: 1.5rem;
-    padding: 10px;
-}
-
-.navbar span {
-    margin-left: auto;
-    margin-right: 20px;
 }
 
 .navbar a:hover {
-    background: #3a3020;
-    color: aliceblue;
-  
+    background: var(--color-surface);
+    color: #ffffff;
 }
 
-.navbar a:active {
-    background: #c9a84c;
-    color: #e8c96a;
+.navbar a[aria-current="page"] {
+    background: var(--color-surface);
+}
+
+.navbar__account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+}
+
+.navbar__user {
+    color: var(--color-gold-soft);
+    overflow-wrap: anywhere;
 }
 
 .navbar button {
-    margin: 5px;
-    padding: 8px 20px;
-    background: none;
-    border: 1px solid #c9a84c;
-    color: #c9a84c;
-    font-family: "Egle Lake", serif;
-    cursor: pointer;
-    border-radius: 4px;
+    margin: 0;
+    padding: 6px 14px;
 }
 
-.navbar button:hover {
-    background: #c9a84c;
-    color: #0d0b07;
-}
+@media (max-width: 768px) {
+    .navbar {
+        align-items: center;
+    }
 
-.navbar button:active {
-    background: #3a3020;;
-    color: #0d0b07;
-}
+    .navbar__toggle {
+        display: inline-flex;
+    }
 
-.navbar-line {
-    margin: 10px 10px;
-    border: 0;
-    border-top: 1px solid burlywood;
+    .navbar__links {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .navbar__links--open {
+        display: flex;
+    }
+
+    .navbar a {
+        width: 100%;
+    }
+
+    .navbar__account {
+        width: 100%;
+        margin-left: 0;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .navbar__account button {
+        width: 100%;
+    }
 }

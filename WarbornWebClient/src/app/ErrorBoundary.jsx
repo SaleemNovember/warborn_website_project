@@ -7,10 +7,6 @@ class ErrorBoundary extends Component {
         return { error }
     }
 
-    componentDidCatch(error, info) {
-        console.error("Unhandled UI error", error, info)
-    }
-
     handleReset = () => {
         this.setState({ error: null })
         window.location.assign("/")

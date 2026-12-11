@@ -1,14 +1,19 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { authApi } from "../api/auth"
+import { ErrorMessage } from "../components/ErrorMessage"
+import { TextInput } from "../components/TextInput"
 import { useAsyncAction } from "../hooks/useAsyncAction"
 import { usePageTitle } from "../hooks/usePageTitle"
-import { TextInput } from "../components/TextInput"
-import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
-import "./pages-css/Register.css"
 
-export const Register = () => {
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD_LENGTH = 8
+const MAX_PASSWORD_BYTES = 72
+
+const passwordByteLength = (value) => new TextEncoder().encode(value).length
+
+const Register = () => {
     const navigate = useNavigate()
     const [form, setForm] = useState({
         name: "",
@@ -16,7 +21,7 @@ export const Register = () => {
         password: "",
         confirmPassword: "",
     })
-    const [formError, setFormError] = useState("")
+    const [fieldErrors, setFieldErrors] = useState({})
 
     usePageTitle("Register")
 
@@ -29,81 +34,122 @@ export const Register = () => {
         }
     )
 
-    const handleSubmit = () => {
-        setFormError("")
+    const handleField = (field) => (value) => {
+        setForm((previous) => ({ ...previous, [field]: value }))
+        setFieldErrors((previous) => {
+            if (!previous[field]) return previous
 
-        if (!form.name.trim()) {
-            setFormError("Name is required.")
-            return
-        }
+            const next = { ...previous }
+            delete next[field]
+            return next
+        })
+    }
+
+    const validate = () => {
+        const nextErrors = {}
+
+        if (!form.name.trim()) nextErrors.name = "Name is required."
 
         if (!form.email.trim()) {
-            setFormError("Email is required")
-            return
+            nextErrors.email = "Email is required."
+        } else if (!EMAIL_PATTERN.test(form.email.trim())) {
+            nextErrors.email = "Enter a valid email address."
         }
 
-        if (!form.password.trim()) {
-            setFormError("Password is required")
-            return
+        if (!form.password) {
+            nextErrors.password = "Password is required."
+        } else if (form.password.length < MIN_PASSWORD_LENGTH) {
+            nextErrors.password = "Password must be at least 8 characters."
+        } else if (passwordByteLength(form.password) > MAX_PASSWORD_BYTES) {
+            nextErrors.password = "Password is too long (maximum 72 bytes)."
         }
 
         if (form.password !== form.confirmPassword) {
-            setFormError("Password do not match.")
-            return
+            nextErrors.confirmPassword = "Passwords do not match."
         }
 
+        setFieldErrors(nextErrors)
+
+        const firstInvalid = ["name", "email", "password", "confirmPassword"]
+            .find((field) => nextErrors[field])
+
+        if (firstInvalid) {
+            document.getElementById(`register-${firstInvalid}`)?.focus()
+        }
+
+        return Object.keys(nextErrors).length === 0
+    }
+
+    const handleSubmit = (event) => {
+        event.preventDefault()
+
+        if (!validate()) return
+
         submitRegistration({
-            name: form.name,
-            email: form.email,
+            name: form.name.trim(),
+            email: form.email.trim(),
             password: form.password,
         })
     }
 
-    const handleField = (field) => (val) => {
-        setForm((previous) => ({ ...previous, [field]: val }))
-    }
-
-    const error = formError || requestError?.message || ""
-
     return (
         <div>
             <header className="welcome-text">
-                <h1 >Enlist</h1>
-                <br />
+                <h1>Enlist</h1>
             </header>
-            <main>
-                <div className="register-section" >
 
+            <main>
+                <form className="form-card" onSubmit={handleSubmit} noValidate>
                     <TextInput
+                        id="register-name"
                         label="Name:"
                         value={form.name}
                         onChange={handleField("name")}
-                        autoComplete="name" />
+                        autoComplete="name"
+                        maxLength={50}
+                        error={fieldErrors.name}
+                    />
                     <TextInput
+                        id="register-email"
                         label="Email:"
+                        type="email"
+                        inputMode="email"
                         value={form.email}
                         onChange={handleField("email")}
-                        autoComplete="email" />
+                        autoComplete="email"
+                        maxLength={254}
+                        error={fieldErrors.email}
+                    />
                     <TextInput
+                        id="register-password"
                         label="Password:"
+                        type="password"
                         value={form.password}
                         onChange={handleField("password")}
-                        type="password" />
+                        autoComplete="new-password"
+                        error={fieldErrors.password}
+                        hint="At least 8 characters; at most 72 bytes."
+                    />
                     <TextInput
+                        id="register-confirmPassword"
                         label="Confirm Password:"
+                        type="password"
                         value={form.confirmPassword}
                         onChange={handleField("confirmPassword")}
-                        type="password" />
+                        autoComplete="new-password"
+                        error={fieldErrors.confirmPassword}
+                    />
 
-                    <ErrorMessage error={error} />
-                    <div style={{ alignSelf: "flex-start" }}>
-                        <button onClick={handleSubmit} disabled={pending}>
+                    <ErrorMessage error={requestError?.message} />
+
+                    <div className="button-row">
+                        <button type="submit" disabled={pending}>
                             {pending ? "Registering..." : "Register"}
                         </button>
                     </div>
 
-                    <p>Already a member ? <Link to="/#login-section">login</Link></p>
-                </div>
+                    <p>Already a member? <Link to="/#login-section">Login</Link></p>
+                </form>
             </main>
         </div>
     )

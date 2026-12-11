@@ -1,22 +1,18 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { clansApi } from "../api/clans"
+import { ErrorMessage } from "../components/ErrorMessage"
+import { TextInput } from "../components/TextInput"
 import { useAuth } from "../context/AuthContext"
 import { useAsyncAction } from "../hooks/useAsyncAction"
 import { usePageTitle } from "../hooks/usePageTitle"
-import { TextInput } from "../components/TextInput"
-import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
-import "./pages-css/CreateClan.css"
 
-export const CreateClan = () => {
+const CreateClan = () => {
     const { token, updateUser } = useAuth()
     const navigate = useNavigate()
-    const [form, setForm] = useState({
-        name: "",
-        description: "",
-    })
-    const [formError, setFormError] = useState("")
+    const [form, setForm] = useState({ name: "", description: "" })
+    const [fieldErrors, setFieldErrors] = useState({})
 
     usePageTitle("Create clan")
 
@@ -24,60 +20,83 @@ export const CreateClan = () => {
         (payload) => clansApi.create(token, payload),
         {
             onSuccess: (data) => {
-                updateUser({ clanId: data.id, clanRole: "Leader" })
-                navigate("/clan")
+                updateUser({
+                    clanId: data.id,
+                    clanName: data.name,
+                    clanRole: "Leader",
+                })
+                navigate("/clan/manage", { replace: true })
             },
         }
     )
 
-    const handleSubmit = () => {
-        setFormError("")
+    const handleField = (field) => (value) => {
+        setForm((previous) => ({ ...previous, [field]: value }))
+        setFieldErrors((previous) => {
+            if (!previous[field]) return previous
 
-        if (!form.name.trim()) {
-            setFormError("Name is required.")
+            const next = { ...previous }
+            delete next[field]
+            return next
+        })
+    }
+
+    const handleSubmit = (event) => {
+        event.preventDefault()
+
+        const nextErrors = {}
+
+        if (!form.name.trim()) nextErrors.name = "Name is required."
+
+        setFieldErrors(nextErrors)
+
+        if (nextErrors.name) {
+            document.getElementById("create-clan-name")?.focus()
             return
         }
 
         submitClan({
-            name: form.name,
-            description: form.description,
+            name: form.name.trim(),
+            description: form.description.trim() || null,
         })
     }
-
-    const handleField = (field) => (val) => {
-        setForm((previous) => ({ ...previous, [field]: val }))
-    }
-
-    const error = formError || requestError?.message || ""
 
     return (
         <div>
             <header className="welcome-text">
-                <h1 >Establish Your Clan</h1>
-                <br />
+                <h1>Establish Your Clan</h1>
             </header>
-            <main>
-                <div className="create-clan-section" >
 
+            <main>
+                <form className="form-card" onSubmit={handleSubmit} noValidate>
                     <TextInput
+                        id="create-clan-name"
                         label="Name:"
                         value={form.name}
                         onChange={handleField("name")}
-                        autoComplete="name" />
+                        autoComplete="off"
+                        maxLength={50}
+                        error={fieldErrors.name}
+                        hint="Up to 50 characters."
+                    />
                     <TextInput
+                        id="create-clan-description"
                         label="Description:"
                         value={form.description}
                         onChange={handleField("description")}
                         multiline
-                        autoComplete="description" />
+                        rows={4}
+                        hint="Optional. Tell players what your clan is about."
+                    />
 
-                    <ErrorMessage error={error} />
-                    <div style={{ alignSelf: "flex-start" }}>
-                        <button onClick={handleSubmit} disabled={pending}>
+                    <ErrorMessage error={requestError?.message} />
+
+                    <div className="button-row">
+                        <button type="submit" disabled={pending}>
                             {pending ? "Establishing Clan..." : "Establish Clan"}
                         </button>
                     </div>
-                </div>
+                </form>
             </main>
         </div>
     )

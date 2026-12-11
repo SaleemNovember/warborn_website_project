@@ -1,4 +1,9 @@
-export const ErrorMessage = ({ error }) => {
+export const ErrorMessage = ({ error, id, className = "" }) => {
     if (!error) return null
-    return <p style={{ color: "red" }}>{error}</p>
+
+    return (
+        <p id={id} className={`error-message ${className}`.trim()} role="alert">
+            {error}
+        </p>
+    )
 }

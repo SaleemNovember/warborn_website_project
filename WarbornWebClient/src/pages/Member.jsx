@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react"
 import { membersApi } from "../api/members"
+import { ErrorMessage } from "../components/ErrorMessage"
+import { SearchBar } from "../components/SearchBar"
 import { useApiQuery } from "../hooks/useApiQuery"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { formatDate } from "../utils/formatDate"
-import { SearchBar } from "../components/SearchBar"
-import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
-import "./pages-css/Member.css"
 
 const Member = () => {
     const [searchValue, setSearchValue] = useState("")
@@ -24,6 +23,8 @@ const Member = () => {
     const filteredMembers = useMemo(() => {
         const query = searchValue.trim().toLowerCase()
 
+        if (!query) return members
+
         return members.filter((member) => {
             return member.name?.toLowerCase().includes(query)
         })
@@ -32,64 +33,85 @@ const Member = () => {
     return (
         <div>
             <header className="welcome-text">
-                <h1 >Member</h1>
+                <h1>Member</h1>
             </header>
-            <h1 style={{ fontFamily: "serif", color: "white", fontSize: "medium", marginTop: "20px" }}>
-                Here you can find any member of our Community use our search tool</h1>
-            <div className="member">
-                <SearchBar label="Find Member :" value={searchValue} onChange={setSearchValue} />
-            </div>
-            {loading && <p>Loading members...</p>}
+            <p className="page-intro">
+                Here you can find any member of our community. Use the search tool to filter the list.
+            </p>
+
+            <section className="panel toolbar" aria-label="Member search">
+                <SearchBar label="Find Member:" value={searchValue} onChange={setSearchValue} />
+            </section>
+
+            {loading && <p className="status-message" role="status">Loading members...</p>}
             {error && <ErrorMessage error={error.message} />}
-            <MemberList members={filteredMembers} setSelectedMember={setSelectedMember} />
+
+            <MemberList
+                members={filteredMembers}
+                selectedMember={selectedMember}
+                setSelectedMember={setSelectedMember}
+            />
             <MemberDetail selectedMember={selectedMember} />
         </div>
     )
 }
 
-const MemberList = ({ members, setSelectedMember }) => {
-
+const MemberList = ({ members, selectedMember, setSelectedMember }) => {
     return (
-        <div className="memberList">
-            <h2>Member List</h2>
-            <ol>
-                {members.map((m) => (
-                    <li onClick={() => setSelectedMember(m)} key={m.id}>{m.name}</li>
-                ))}
-            </ol>
-        </div>
+        <section className="panel" aria-labelledby="member-list-heading">
+            <h2 id="member-list-heading">Member List</h2>
+
+            {members.length === 0
+                ? <p className="status-message">No members found.</p>
+                : (
+                    <ul className="list">
+                        {members.map((member) => {
+                            const isSelected = selectedMember?.id === member.id
+
+                            return (
+                                <li key={member.id}>
+                                    <button
+                                        type="button"
+                                        className="list__button"
+                                        aria-pressed={isSelected}
+                                        onClick={() => setSelectedMember(member)}
+                                    >
+                                        {member.name}
+                                    </button>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                )}
+        </section>
     )
 }
 
 const MemberDetail = ({ selectedMember }) => {
-
-    if (!selectedMember)
+    if (!selectedMember) {
         return (
-            <div className="memberDetail">
-                <h2>Member Detail</h2>
-                <ul>
-                    <li>Name: </li>
-                    <li>Duel Rank: </li>
-                    <li>Clan: </li>
-                    <li>Clan Rank: </li>
-                    <li>Member since: </li>
-                </ul>
-            </div>
+            <section className="panel" aria-labelledby="member-detail-heading">
+                <h2 id="member-detail-heading">Member Detail</h2>
+                <p className="status-message">
+                    Select a member from the list to see their details.
+                </p>
+            </section>
         )
+    }
 
     const joinDate = formatDate(selectedMember.createAt)
 
     return (
-        <div className="memberDetail">
-            <h2>Member Detail</h2>
-            <ul>
-                <li>Name: {selectedMember.name ?? "-"}</li>
-                <li>Duel Rank: {selectedMember.duelRank ?? "-"} </li>
-                <li>Clan: {selectedMember.clanName ?? "-"}</li>
-                <li>Clan Role: {selectedMember.clanRole ?? "-"} </li>
-                <li>Member since: {joinDate ?? "-"}</li>
-            </ul>
-        </div>
+        <section className="panel" aria-labelledby="member-detail-heading">
+            <h2 id="member-detail-heading">Member Detail</h2>
+            <dl className="detail-list">
+                <div><dt>Name</dt><dd>{selectedMember.name ?? "-"}</dd></div>
+                <div><dt>Duel Rank</dt><dd>{selectedMember.duelRank ?? "-"}</dd></div>
+                <div><dt>Clan</dt><dd>{selectedMember.clanName ?? "-"}</dd></div>
+                <div><dt>Clan Role</dt><dd>{selectedMember.clanRole || "-"}</dd></div>
+                <div><dt>Member since</dt><dd>{joinDate}</dd></div>
+            </dl>
+        </section>
     )
 }
 
