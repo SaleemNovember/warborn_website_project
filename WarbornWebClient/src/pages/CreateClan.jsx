@@ -1,4 +1,3 @@
-import React from "react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { createClan } from "../services/api"

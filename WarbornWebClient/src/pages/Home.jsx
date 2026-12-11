@@ -1,7 +1,6 @@
-import React from "react"
 import { useState } from "react"
 import { useEffect } from "react"
-import { Link, useNavigate, useLocation } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 import { loginUser } from "../services/api"
 import { deleteAccount } from "../services/api"
 import { useAuth } from "../context/AuthContext"
@@ -89,7 +88,6 @@ export const Login = () => {
 
 export const LoggedIn = () => {
 
-    const [error, setError] = useState("")
     const { user, logout, token } = useAuth()
     const navigate = useNavigate()
 
@@ -110,7 +108,7 @@ export const LoggedIn = () => {
             logout()
             navigate("/")
         } catch (err) {
-            setError(err.message)
+            console.error(err)
         }
     }
 
@@ -134,9 +132,8 @@ export const LoggedIn = () => {
 }
 
 const Home = () => {
-    const navigate = useNavigate()
     const { isLoggedIn } = useAuth()
-    const localtion = useLocation()
+    const location = useLocation()
 
     useEffect(() => {
         if (location.hash === "#login-section") {

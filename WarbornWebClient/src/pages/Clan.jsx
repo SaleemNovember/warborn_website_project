@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { getClans, getMembers } from "../services/api"
 import { useAuth } from "../context/AuthContext"
@@ -11,12 +11,10 @@ const Clan = () => {
     const navigate = useNavigate()
     const [clans, setClans] = useState([])
     const [clanMembers, setClanMembers] = useState([])
-    const [error, setError] = useState("")
-    const [loading, setLoading] = useState(false)
     const [searchVaule, setSearchValue] = useState("")
     const [selectedClan, setSelectedClan] = useState(null)
 
-    const { user, isLoggedIn, logout } = useAuth()
+    const { user, isLoggedIn } = useAuth()
 
     const filteredClans = clans.filter((c) => {
         return c.name.toLowerCase().includes(searchVaule.toLowerCase())
@@ -34,9 +32,7 @@ const Clan = () => {
                 const data = await getClans()
                 setClans(data)
             } catch (err) {
-                setError(err.message)
-            } finally {
-                setLoading(false)
+                console.error(err)
             }
         }
         fetchClans()
@@ -48,9 +44,7 @@ const Clan = () => {
                 const data = await getMembers()
                 setClanMembers(data)
             } catch (err) {
-                setError(err.message)
-            } finally {
-                setLoading(false)
+                console.error(err)
             }
         }
         fetchClanMembers()

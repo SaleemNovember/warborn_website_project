@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react"
+import { useState, useEffect } from "react"
 import { getMembers } from "../services/api"
-import { useAuth } from "../context/AuthContext"
 import { SearchBar } from "../components/SearchBar"
 import "../global.css"
 import "./pages-css/Member.css"
@@ -8,8 +7,6 @@ import "./pages-css/Member.css"
 const Member = () => {
 
     const [members, setMembers] = useState([])
-    const [error, setError] = useState("")
-    const [loading, setLoading] = useState(false)
     const [searchVaule, setSearchValue] = useState("")
     const [selectedMember, setSelectedMember] = useState(null)
 
@@ -23,9 +20,7 @@ const Member = () => {
                 const data = await getMembers()
                 setMembers(data)
             } catch (err) {
-                setError(err.message)
-            } finally {
-                setLoading(false)
+                console.error(err)
             }
         }
         fetchMembers()

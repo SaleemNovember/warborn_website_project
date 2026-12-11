@@ -1,5 +1,3 @@
-import React from "react";
-
 export const SearchBar = ({ label = "Search:", value, onChange }) => {
     return (
         <div>

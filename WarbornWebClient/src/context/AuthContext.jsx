@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 const AuthContext = createContext(null)
 
@@ -36,6 +36,8 @@ export const AuthProvider = ({ children }) => {
     )
 }
 
+// AuthProvider and useAuth intentionally live together; the auth provider is revisited in the client refactor.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
     return useContext(AuthContext)
 }

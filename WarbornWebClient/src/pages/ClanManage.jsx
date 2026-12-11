@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react"
-import { Navigate, useNavigate } from "react-router-dom"
+import { useState, useEffect } from "react"
+import { useNavigate } from "react-router-dom"
 import { getClanById, disbandClan, getMembers } from "../services/api"
 import { useAuth } from "../context/AuthContext"
 import "../global.css"
@@ -9,8 +9,6 @@ const ClanManage = () => {
 
     const [userClan, setUserClan] = useState()
     const [members, setMembers] = useState([])
-    const [error, setError] = useState("")
-    const [loading, setLoading] = useState(false)
     const { token, user, updateUser } = useAuth()
     const navigate = useNavigate()
 
@@ -24,13 +22,11 @@ const ClanManage = () => {
                 const data = await getClanById(user.clanId)
                 setUserClan(data)
             } catch (err) {
-                setError(err.message)
-            } finally {
-                setLoading(false)
+                console.error(err)
             }
         }
         fetchUserClan()
-    }, [])
+    }, [user.clanId])
 
     useEffect(() => {
         const fetchMembers = async () => {
@@ -38,9 +34,7 @@ const ClanManage = () => {
                 const data = await getMembers()
                 setMembers(data)
             } catch (err) {
-                setError(err.message)
-            } finally {
-                setLoading(false)
+                console.error(err)
             }
         }
         fetchMembers()
@@ -61,7 +55,7 @@ const ClanManage = () => {
             updateUser({ clanId: null, clanName: null, clanRole: null })
             navigate("/clan")
         } catch (err) {
-            setError(err.message)
+            console.error(err)
         }
     }
 

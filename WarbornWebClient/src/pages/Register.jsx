@@ -1,6 +1,5 @@
-import React from "react"
 import { useState } from "react"
-import { Navigate, Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { registerUser } from "../services/api"
 import { TextInput } from "../components/TextInput"
 import { ErrorMessage } from "../components/ErrorMessage"
