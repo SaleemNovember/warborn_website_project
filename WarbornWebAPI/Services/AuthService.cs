@@ -1,0 +1,109 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using WarbornWebAPI.Common;
+using WarbornWebAPI.Data;
+using WarbornWebAPI.DTOs;
+using WarbornWebAPI.Models;
+
+namespace WarbornWebAPI.Services
+{
+    public sealed class AuthService : IAuthService
+    {
+        private readonly AppDbContext _db;
+        private readonly IConfiguration _config;
+
+        public AuthService(AppDbContext db, IConfiguration config)
+        {
+            _db = db;
+            _config = config;
+        }
+
+        public async Task<ServiceResult> RegisterAsync(RegisterDto request, CancellationToken cancellationToken = default)
+        {
+            if (await _db.Members.AnyAsync(m => m.Name == request.Name, cancellationToken))
+                return ServiceResult.Failure(ServiceError.BadRequest(new ErrorResponse("Name already exists.")));
+
+            if (await _db.Members.AnyAsync(m => m.Email == request.Email, cancellationToken))
+                return ServiceResult.Failure(ServiceError.BadRequest(new ErrorResponse("Email already exists.")));
+
+            var member = new Member
+            {
+                Name = request.Name,
+                Email = request.Email,
+                Password = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            };
+
+            _db.Members.Add(member);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult.Success();
+        }
+
+        public async Task<ServiceResult<LoginResponse>> LoginAsync(LoginDto request, CancellationToken cancellationToken = default)
+        {
+            var member = await _db.Members.FirstOrDefaultAsync(m => m.Email == request.Email, cancellationToken);
+
+            if (member == null)
+                return ServiceResult<LoginResponse>.Failure(
+                    ServiceError.Unauthorized(new ErrorResponse("Invalid email or password")));
+
+            if (!BCrypt.Net.BCrypt.Verify(request.Password, member.Password))
+                return ServiceResult<LoginResponse>.Failure(
+                    ServiceError.Unauthorized(new ErrorResponse("Invalid email or password")));
+
+            var token = GenerateToken(member);
+
+            return ServiceResult<LoginResponse>.Success(new LoginResponse(
+                token,
+                member.Name,
+                member.Role,
+                member.DuelRank,
+                member.ClanId,
+                member.ClanName,
+                member.ClanRole,
+                member.CreateAt));
+        }
+
+        public async Task<ServiceResult> DeleteAccountAsync(int memberId, CancellationToken cancellationToken = default)
+        {
+            var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
+
+            if (member == null)
+                return ServiceResult.Failure(ServiceError.NotFound());
+
+            _db.Members.Remove(member);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult.Success();
+        }
+
+        private string GenerateToken(Member member)
+        {
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, member.Id.ToString()),
+                new Claim(ClaimTypes.Name, member.Name),
+                new Claim(ClaimTypes.Role, member.Role),
+            };
+
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_config["Jwt:Key"]!)
+            );
+
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+                issuer: _config["Jwt:Issuer"],
+                audience: _config["Jwt:Audience"],
+                claims: claims,
+                expires: DateTime.UtcNow.AddDays(7),
+                signingCredentials: creds
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+    }
+}

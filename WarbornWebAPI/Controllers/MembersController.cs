@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using WarbornWebAPI.Data;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using WarbornWebAPI.Common;
 using WarbornWebAPI.DTOs;
+using WarbornWebAPI.Services;
 
 namespace WarbornWebAPI.Controllers
 {
@@ -10,73 +10,32 @@ namespace WarbornWebAPI.Controllers
     [Route("api/[controller]")]
     public class MembersController : ControllerBase
     {
-        private readonly AppDbContext _db;
-        public MembersController(AppDbContext db)
+        private readonly IMemberService _memberService;
+
+        public MembersController(IMemberService memberService)
         {
-            _db = db;
+            _memberService = memberService;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllMembers()
+        public async Task<IActionResult> GetAllMembers(CancellationToken cancellationToken)
         {
-            var members = await _db.Members
-                .Select(m => new
-                {
-                    m.Id,
-                    m.Name,
-                    m.DuelRank,
-                    m.ClanId,
-                    m.ClanName,
-                    m.ClanRole,
-                    m.Role,
-                    m.CreateAt
-                })
-                .ToListAsync();
-
-            return Ok(members);
+            return Ok(await _memberService.GetAllAsync(cancellationToken));
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetMember(int id)
+        public async Task<IActionResult> GetMember(int id, CancellationToken cancellationToken)
         {
-            var member = await _db.Members
-                .Select(m => new
-                {
-                    m.Id,
-                    m.Name,
-                    m.DuelRank,
-                    m.ClanId,
-                    m.ClanName,
-                    m.ClanRole,
-                    m.Role,
-                    m.CreateAt
-                })
-                .FirstOrDefaultAsync(m => m.Id == id);
-
-            if (member == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(member);
+            var result = await _memberService.GetByIdAsync(id, cancellationToken);
+            return result.IsSuccess ? Ok(result.Value) : result.Error!.ToActionResult();
         }
 
         [Authorize]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateMember(int id, UpdateMemberDto request)
+        public async Task<IActionResult> UpdateMember(int id, UpdateMemberDto request, CancellationToken cancellationToken)
         {
-            var member = await _db.Members.FindAsync(id);
-
-            if (member == null)
-                return NotFound("Member not found");
-
-            member.ClanId = request.ClanId;
-            member.ClanName = request.ClanName;
-            member.DuelRank = request.DuelRank;
-            member.ClanRole = request.ClanRole;
-
-            await _db.SaveChangesAsync();
-            return Ok("Member updated successfully");
+            var result = await _memberService.UpdateAsync(id, request, cancellationToken);
+            return result.IsSuccess ? Ok("Member updated successfully") : result.Error!.ToActionResult();
         }
     }
 }
