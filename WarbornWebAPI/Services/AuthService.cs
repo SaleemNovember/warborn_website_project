@@ -124,6 +124,10 @@ namespace WarbornWebAPI.Services
 
             _db.JoinClanRequests.RemoveRange(joinRequests);
 
+            // Clan.LeaderId (Restrict) and Member.ClanId (SetNull) form a cycle for EF's
+            // delete ordering, so flush clan removal before marking the member deleted.
+            await _db.SaveChangesAsync(cancellationToken);
+
             ClanMembership.Clear(member);
             _db.Members.Remove(member);
 
