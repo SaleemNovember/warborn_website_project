@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using MySqlConnector;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using WarbornWebAPI.Common;
 using WarbornWebAPI.Common.Exceptions;
 using WarbornWebAPI.Data;
 using WarbornWebAPI.DTOs;
@@ -23,26 +25,38 @@ namespace WarbornWebAPI.Services
 
         public async Task RegisterAsync(RegisterDto request, CancellationToken cancellationToken = default)
         {
-            if (await _db.Members.AnyAsync(m => m.Name == request.Name, cancellationToken))
-                throw new BadRequestException("Name already exists.");
+            var email = EmailNormalizer.Normalize(request.Email);
 
-            if (await _db.Members.AnyAsync(m => m.Email == request.Email, cancellationToken))
-                throw new BadRequestException("Email already exists.");
+            if (await _db.Members.AnyAsync(
+                    m => m.Name == request.Name || m.Email.ToLower() == email,
+                    cancellationToken))
+            {
+                throw new ConflictException("An account with these details already exists.");
+            }
 
             var member = new Member
             {
                 Name = request.Name,
-                Email = request.Email,
+                Email = email,
                 Password = BCrypt.Net.BCrypt.HashPassword(request.Password),
             };
 
             _db.Members.Add(member);
-            await _db.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsDuplicateEntry(exception))
+            {
+                throw new ConflictException("An account with these details already exists.", exception);
+            }
         }
 
         public async Task<LoginResponse> LoginAsync(LoginDto request, CancellationToken cancellationToken = default)
         {
-            var member = await _db.Members.FirstOrDefaultAsync(m => m.Email == request.Email, cancellationToken);
+            var email = EmailNormalizer.Normalize(request.Email);
+            var member = await _db.Members.FirstOrDefaultAsync(m => m.Email.ToLower() == email, cancellationToken);
 
             if (member == null)
                 throw new UnauthorizedException("Invalid email or password");
@@ -92,6 +106,17 @@ namespace WarbornWebAPI.Services
 
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+        }
+
+        private static bool IsDuplicateEntry(Exception exception)
+        {
+            for (Exception? current = exception; current != null; current = current.InnerException)
+            {
+                if (current is MySqlException { Number: 1062 })
+                    return true;
+            }
+
+            return false;
         }
 
         private string GenerateToken(Member member)

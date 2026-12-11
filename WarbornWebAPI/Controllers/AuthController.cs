@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WarbornWebAPI.Common;
 using WarbornWebAPI.DTOs;
 using WarbornWebAPI.Services;
@@ -17,6 +18,7 @@ namespace WarbornWebAPI.Controllers
             _authService = authService;
         }
 
+        [EnableRateLimiting(AuthRateLimiting.PolicyName)]
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterDto request, CancellationToken cancellationToken)
         {
@@ -24,6 +26,7 @@ namespace WarbornWebAPI.Controllers
             return Ok();
         }
 
+        [EnableRateLimiting(AuthRateLimiting.PolicyName)]
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginDto request, CancellationToken cancellationToken)
         {
