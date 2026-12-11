@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { registerUser } from "../services/api"
+import { authApi } from "../api/auth"
+import { useAsyncAction } from "../hooks/useAsyncAction"
+import { usePageTitle } from "../hooks/usePageTitle"
 import { TextInput } from "../components/TextInput"
 import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
@@ -14,52 +16,54 @@ export const Register = () => {
         password: "",
         confirmPassword: "",
     })
+    const [formError, setFormError] = useState("")
 
-    const [error, setError] = useState("")
-    const [loading, setLoading] = useState(false)
+    usePageTitle("Register")
 
-    const handleSubmit = async () => {
+    const { error: requestError, pending, run: submitRegistration } = useAsyncAction(
+        (payload) => authApi.register(payload),
+        {
+            onSuccess: () => {
+                navigate("/", { state: { registered: true } })
+            },
+        }
+    )
 
-        setError("")
+    const handleSubmit = () => {
+        setFormError("")
 
         if (!form.name.trim()) {
-            setError("Name is required.")
+            setFormError("Name is required.")
             return
         }
 
         if (!form.email.trim()) {
-            setError("Email is required")
+            setFormError("Email is required")
             return
         }
 
         if (!form.password.trim()) {
-            setError("Password is required")
+            setFormError("Password is required")
             return
         }
 
         if (form.password !== form.confirmPassword) {
-            setError("Password do not match.")
+            setFormError("Password do not match.")
             return
         }
 
-        setLoading(true)
-        try {
-            await registerUser({
-                name: form.name,
-                email: form.email,
-                password: form.password,
-            })
-            navigate("/", { state: { registered: true } })
-        } catch (err) {
-            setError(err.message)
-        } finally {
-            setLoading(false)
-        }
+        submitRegistration({
+            name: form.name,
+            email: form.email,
+            password: form.password,
+        })
     }
 
     const handleField = (field) => (val) => {
-        setForm(prev => ({ ...prev, [field]: val }))
+        setForm((previous) => ({ ...previous, [field]: val }))
     }
+
+    const error = formError || requestError?.message || ""
 
     return (
         <div>
@@ -93,8 +97,8 @@ export const Register = () => {
 
                     <ErrorMessage error={error} />
                     <div style={{ alignSelf: "flex-start" }}>
-                        <button onClick={handleSubmit} disabled={loading}>
-                            {loading ? "Registering..." : "Register"}
+                        <button onClick={handleSubmit} disabled={pending}>
+                            {pending ? "Registering..." : "Register"}
                         </button>
                     </div>
 

@@ -1,9 +1,10 @@
-import { useState } from "react"
-import { useEffect } from "react"
-import { useNavigate, useLocation } from "react-router-dom"
-import { loginUser } from "../services/api"
-import { deleteAccount } from "../services/api"
+import { useEffect, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
+import { authApi } from "../api/auth"
 import { useAuth } from "../context/AuthContext"
+import { useAsyncAction } from "../hooks/useAsyncAction"
+import { usePageTitle } from "../hooks/usePageTitle"
+import { formatDate } from "../utils/formatDate"
 import "../global.css"
 import "./pages-css/Home.css"
 import HomeWallpaper from "../assets/home_page_header_img.png"
@@ -12,52 +13,44 @@ import { ErrorMessage } from "../components/ErrorMessage"
 
 export const Login = () => {
     const navigate = useNavigate()
+    const location = useLocation()
     const { login } = useAuth()
+    const [form, setForm] = useState({ email: "", password: "" })
+    const [formError, setFormError] = useState("")
 
-    const [form, setForm] = useState({ email: "", password: "", })
-    const [error, setError] = useState("")
-    const [loading, setLoading] = useState(false)
+    const { error: requestError, pending, run: submitLogin } = useAsyncAction(
+        (payload) => authApi.login(payload),
+        {
+            onSuccess: (data) => {
+                const { token: tokenValue, ...userData } = data
+
+                login(tokenValue, userData)
+                navigate(location.state?.from ?? "/", { replace: true })
+            },
+        }
+    )
 
     const handleField = (field) => (val) => {
-        setForm(prev => ({ ...prev, [field]: val }))
+        setForm((previous) => ({ ...previous, [field]: val }))
     }
 
-    const handleSubmit = async () => {
-
-        setError("")
-        setLoading(true)
+    const handleSubmit = () => {
+        setFormError("")
 
         if (!form.email.trim()) {
-            setError("Email is required")
-            setLoading(false)
+            setFormError("Email is required")
             return
         }
 
         if (!form.password.trim()) {
-            setError("Password is required")
-            setLoading(false)
+            setFormError("Password is required")
             return
         }
 
-        try {
-            const data = await loginUser({ email: form.email, password: form.password })
-            console.log("login response:", data)
-            login(data.token, {
-                name: data.name,
-                role: data.role,
-                duelRank: data.duelRank,
-                clanId: data.clanId,
-                clanName: data.clanName,
-                clanRole: data.clanRole,
-                createAt: data.createAt
-            })
-            navigate("/")
-        } catch (err) {
-            setError(err.message)
-        } finally {
-            setLoading(false)
-        }
+        submitLogin({ email: form.email, password: form.password })
     }
+
+    const error = formError || requestError?.message || ""
 
     return (
         <div className="login-section" id="login-section">
@@ -73,12 +66,12 @@ export const Login = () => {
                 value={form.password}
                 onChange={handleField("password")}
                 type="password" />
-            
+
             <ErrorMessage error={error} />
             <a>forget password?</a>
             <div style={{ alignSelf: "flex-start" }}>
-                <button onClick={handleSubmit} disabled={loading}>
-                    {loading ? "logging in..." : "Login"}
+                <button onClick={handleSubmit} disabled={pending}>
+                    {pending ? "logging in..." : "Login"}
                 </button>
                 <button onClick={() => navigate("/register")}>Register</button>
             </div>
@@ -87,32 +80,35 @@ export const Login = () => {
 }
 
 export const LoggedIn = () => {
-
     const { user, logout, token } = useAuth()
     const navigate = useNavigate()
+
+    const { error: deleteError, pending: deleting, run: deleteAccount } = useAsyncAction(
+        () => authApi.deleteAccount(token),
+        {
+            onSuccess: () => {
+                logout()
+                navigate("/")
+            },
+        }
+    )
 
     const handleLogout = () => {
         logout()
         navigate("/")
     }
 
-    const handleDeleteAccount = async () => {
-
+    const handleDeleteAccount = () => {
         const confirmed = window.confirm("Are you sure you want to delete your account ?")
 
-        if (!confirmed)
-            return
+        if (!confirmed) return
 
-        try {
-            await deleteAccount(token)
-            logout()
-            navigate("/")
-        } catch (err) {
-            console.error(err)
-        }
+        deleteAccount()
     }
 
-    const joinDate = new Date(user.createAt).toLocaleDateString("en-GB")
+    if (!user) return null
+
+    const joinDate = formatDate(user.createAt)
 
     return (
         <div className="login-section">
@@ -125,26 +121,32 @@ export const LoggedIn = () => {
                 <li>Clan Role: {user.clanRole ?? "-"} </li>
                 <li>Member since: {joinDate ?? "-"}</li>
             </ul>
+            <ErrorMessage error={deleteError?.message} />
             <button type="button" onClick={handleLogout}>Logout</button>
-            <button type="button" onClick={handleDeleteAccount}>Delete User</button>
+            <button type="button" onClick={handleDeleteAccount} disabled={deleting}>
+                {deleting ? "Deleting..." : "Delete User"}
+            </button>
         </div>
     )
 }
 
 const Home = () => {
-    const { isLoggedIn } = useAuth()
+    const { isLoggedIn, user } = useAuth()
     const location = useLocation()
+
+    usePageTitle("Home")
 
     useEffect(() => {
         if (location.hash === "#login-section") {
-            const element = document.getElementById("login-section");
+            const element = document.getElementById("login-section")
+
             if (element) {
                 setTimeout(() => {
-                    element.scrollIntoView({ behavior: "smooth" });
-                }, 0);
+                    element.scrollIntoView({ behavior: "smooth" })
+                }, 0)
             }
         }
-    }, [location]);
+    }, [location])
 
     return (
         <div>
@@ -155,7 +157,7 @@ const Home = () => {
             </header>
             <main>
                 <div className="main-content">
-                    {isLoggedIn ? <LoggedIn /> : <Login />}
+                    {isLoggedIn && user ? <LoggedIn /> : <Login />}
                     <section className="news-section">
                         <div style={{ fontSize: "2rem" }}>News</div>
                     </section>

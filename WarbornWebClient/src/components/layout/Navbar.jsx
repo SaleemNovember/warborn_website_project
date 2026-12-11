@@ -1,6 +1,6 @@
 import "./Navbar.css"
 import { Link, useNavigate } from "react-router-dom"
-import { useAuth } from "../context/AuthContext"
+import { useAuth } from "../../context/AuthContext"
 
 const Navbar = () => {
     const { user, isLoggedIn, logout } = useAuth()
@@ -17,7 +17,7 @@ const Navbar = () => {
                 <Link to="/joinus">Join Us</Link>
                 <span>
                     {isLoggedIn
-                        ? <span>{user.name} <button onClick={() => logout()}>Logout</button></span>
+                        ? <span>{user?.name ?? "Member"} <button onClick={() => logout()}>Logout</button></span>
                         : <button onClick={() => navigate("/#login-section")}>Login</button>
                     }
                 </span>

@@ -75,3 +75,25 @@
     color: #e8e0d0;
     border-radius: 4px;
 }
+
+.app-footer {
+    margin-top: 40px;
+    padding: 16px 0;
+    text-align: center;
+    border-top: 1px solid #3a3020;
+}
+
+.app-footer p {
+    margin: 0;
+    color: #8a7f6e;
+    font-size: 0.9rem;
+}
+
+.error-boundary {
+    max-width: 640px;
+    margin: 40px auto;
+    padding: 24px;
+    text-align: center;
+    border: 1px solid #3a3020;
+    border-radius: 6px;
+}

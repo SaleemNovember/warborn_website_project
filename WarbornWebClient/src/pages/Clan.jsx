@@ -1,54 +1,55 @@
-import { useState, useEffect } from "react"
+import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { getClans, getMembers } from "../services/api"
+import { clansApi } from "../api/clans"
+import { membersApi } from "../api/members"
 import { useAuth } from "../context/AuthContext"
+import { useApiQuery } from "../hooks/useApiQuery"
+import { usePageTitle } from "../hooks/usePageTitle"
+import { formatDate } from "../utils/formatDate"
 import { SearchBar } from "../components/SearchBar"
+import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
 import "./pages-css/Clan.css"
 
 const Clan = () => {
-
     const navigate = useNavigate()
-    const [clans, setClans] = useState([])
-    const [clanMembers, setClanMembers] = useState([])
-    const [searchVaule, setSearchValue] = useState("")
+    const [searchValue, setSearchValue] = useState("")
     const [selectedClan, setSelectedClan] = useState(null)
 
     const { user, isLoggedIn } = useAuth()
 
-    const filteredClans = clans.filter((c) => {
-        return c.name.toLowerCase().includes(searchVaule.toLowerCase())
-    })
+    usePageTitle("Clans")
 
-    const membersInClan = selectedClan
-        ? clanMembers.filter(m => m.clanId === selectedClan.id)
-        : []
+    const { data, error, loading } = useApiQuery(
+        async ({ signal }) => {
+            const [clans, members] = await Promise.all([
+                clansApi.list({}, { signal }),
+                membersApi.list({}, { signal }),
+            ])
 
-    const isUserHasClan = isLoggedIn && user.clanId != null
+            return { clans, members }
+        },
+        { deps: [] }
+    )
 
-    useEffect(() => {
-        const fetchClans = async () => {
-            try {
-                const data = await getClans()
-                setClans(data)
-            } catch (err) {
-                console.error(err)
-            }
-        }
-        fetchClans()
-    }, [])
+    const clans = useMemo(() => data?.clans ?? [], [data])
+    const clanMembers = useMemo(() => data?.members ?? [], [data])
 
-    useEffect(() => {
-        const fetchClanMembers = async () => {
-            try {
-                const data = await getMembers()
-                setClanMembers(data)
-            } catch (err) {
-                console.error(err)
-            }
-        }
-        fetchClanMembers()
-    }, [])
+    const filteredClans = useMemo(() => {
+        const query = searchValue.trim().toLowerCase()
+
+        return clans.filter((clan) => {
+            return clan.name?.toLowerCase().includes(query)
+        })
+    }, [clans, searchValue])
+
+    const membersInClan = useMemo(() => {
+        return selectedClan
+            ? clanMembers.filter((member) => member.clanId === selectedClan.id)
+            : []
+    }, [clanMembers, selectedClan])
+
+    const isUserHasClan = isLoggedIn && user?.clanId != null
 
     return (
         <div>
@@ -58,13 +59,15 @@ const Clan = () => {
             <h1 style={{ fontFamily: "serif", color: "white", fontSize: "medium", marginTop: "20px" }}>
                 Here you can find any member of our Community use our search tool</h1>
             <div className="clan">
-                <SearchBar label="Find Clan :" value={searchVaule} onChange={setSearchValue} />
+                <SearchBar label="Find Clan :" value={searchValue} onChange={setSearchValue} />
                 {isLoggedIn && (
                     isUserHasClan
                         ? <button onClick={() => navigate("/clan/manage")}>Manage Your Clan</button>
                         : <button onClick={() => navigate("/clan/create")}>Create New Clan</button>
                 )}
             </div>
+            {loading && <p>Loading clans...</p>}
+            {error && <ErrorMessage error={error.message} />}
             <ClanList clans={filteredClans} setSelectedClan={setSelectedClan} />
             <ClanDetail selectedClan={selectedClan} />
             <ClanMembers clanMembers={membersInClan} selectedClan={selectedClan} />
@@ -99,7 +102,7 @@ const ClanDetail = ({ selectedClan }) => {
             </div>
         )
 
-    const joinDate = new Date(selectedClan.createAt).toLocaleDateString("en-GB")
+    const joinDate = formatDate(selectedClan.createAt)
 
     return (
         <div className="clan-detail">

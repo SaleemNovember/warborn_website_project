@@ -1,30 +1,33 @@
-import { useState, useEffect } from "react"
-import { getMembers } from "../services/api"
+import { useMemo, useState } from "react"
+import { membersApi } from "../api/members"
+import { useApiQuery } from "../hooks/useApiQuery"
+import { usePageTitle } from "../hooks/usePageTitle"
+import { formatDate } from "../utils/formatDate"
 import { SearchBar } from "../components/SearchBar"
+import { ErrorMessage } from "../components/ErrorMessage"
 import "../global.css"
 import "./pages-css/Member.css"
 
 const Member = () => {
-
-    const [members, setMembers] = useState([])
-    const [searchVaule, setSearchValue] = useState("")
+    const [searchValue, setSearchValue] = useState("")
     const [selectedMember, setSelectedMember] = useState(null)
 
-    const filteredMembers = members.filter((m) => {
-        return m.name.toLowerCase().includes(searchVaule.toLowerCase())
-    })
+    usePageTitle("Members")
 
-    useEffect(() => {
-        const fetchMembers = async () => {
-            try {
-                const data = await getMembers()
-                setMembers(data)
-            } catch (err) {
-                console.error(err)
-            }
-        }
-        fetchMembers()
-    }, [])
+    const { data, error, loading } = useApiQuery(
+        ({ signal }) => membersApi.list({}, { signal }),
+        { deps: [] }
+    )
+
+    const members = useMemo(() => data ?? [], [data])
+
+    const filteredMembers = useMemo(() => {
+        const query = searchValue.trim().toLowerCase()
+
+        return members.filter((member) => {
+            return member.name?.toLowerCase().includes(query)
+        })
+    }, [members, searchValue])
 
     return (
         <div>
@@ -34,8 +37,10 @@ const Member = () => {
             <h1 style={{ fontFamily: "serif", color: "white", fontSize: "medium", marginTop: "20px" }}>
                 Here you can find any member of our Community use our search tool</h1>
             <div className="member">
-                <SearchBar label="Find Member :" value={searchVaule} onChange={setSearchValue} />
+                <SearchBar label="Find Member :" value={searchValue} onChange={setSearchValue} />
             </div>
+            {loading && <p>Loading members...</p>}
+            {error && <ErrorMessage error={error.message} />}
             <MemberList members={filteredMembers} setSelectedMember={setSelectedMember} />
             <MemberDetail selectedMember={selectedMember} />
         </div>
@@ -72,7 +77,7 @@ const MemberDetail = ({ selectedMember }) => {
             </div>
         )
 
-    const joinDate = new Date(selectedMember.createAt).toLocaleDateString("en-GB")
+    const joinDate = formatDate(selectedMember.createAt)
 
     return (
         <div className="memberDetail">
