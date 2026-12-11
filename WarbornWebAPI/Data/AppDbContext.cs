@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using WarbornWebAPI.Common;
 using WarbornWebAPI.Models;
 
 namespace WarbornWebAPI.Data
@@ -50,8 +51,14 @@ namespace WarbornWebAPI.Data
             {
                 entity.Property(j => j.Status).HasMaxLength(20);
 
+                entity.Property(j => j.PendingMarker)
+                    .HasComputedColumnSql(
+                        $"CASE WHEN `Status` = '{JoinRequestStatuses.Pending}' THEN 1 ELSE NULL END",
+                        stored: true);
+
                 entity.HasIndex(j => new { j.ClanId, j.Status });
                 entity.HasIndex(j => j.MemberId);
+                entity.HasIndex(j => new { j.ClanId, j.MemberId, j.PendingMarker }).IsUnique();
 
                 entity.HasOne<Clan>()
                     .WithMany()

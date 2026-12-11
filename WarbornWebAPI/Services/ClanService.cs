@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 using WarbornWebAPI.Common;
 using WarbornWebAPI.Common.Exceptions;
 using WarbornWebAPI.Data;
@@ -74,7 +75,6 @@ namespace WarbornWebAPI.Services
                     m.ClanId,
                     m.ClanName,
                     m.ClanRole,
-                    m.Role,
                     m.CreateAt))
                 .ToListAsync(cancellationToken);
         }
@@ -184,7 +184,15 @@ namespace WarbornWebAPI.Services
             };
 
             _db.JoinClanRequests.Add(joinRequest);
-            await _db.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsDuplicateEntry(exception))
+            {
+                throw new BadRequestException("You already have a pending request for this clan.");
+            }
         }
 
         public async Task AcceptMemberAsync(int memberId, int clanId, int targetMemberId, CancellationToken cancellationToken = default)
@@ -326,6 +334,17 @@ namespace WarbornWebAPI.Services
 
             await ClanCascade.RemoveAsync(_db, clan, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        private static bool IsDuplicateEntry(Exception exception)
+        {
+            for (Exception? current = exception; current != null; current = current.InnerException)
+            {
+                if (current is MySqlException { Number: 1062 })
+                    return true;
+            }
+
+            return false;
         }
 
         private static IQueryable<Clan> ApplySearch(IQueryable<Clan> query, string? search)

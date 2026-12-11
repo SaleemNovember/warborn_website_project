@@ -76,6 +76,11 @@ namespace WarbornWebAPI.Migrations
                     b.Property<int>("MemberId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PendingMarker")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasComputedColumnSql("CASE WHEN `Status` = 'Pending' THEN 1 ELSE NULL END", true);
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -86,6 +91,9 @@ namespace WarbornWebAPI.Migrations
                     b.HasIndex("MemberId");
 
                     b.HasIndex("ClanId", "Status");
+
+                    b.HasIndex("ClanId", "MemberId", "PendingMarker")
+                        .IsUnique();
 
                     b.ToTable("JoinClanRequests");
                 });

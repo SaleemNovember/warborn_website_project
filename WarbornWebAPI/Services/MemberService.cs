@@ -91,7 +91,6 @@ namespace WarbornWebAPI.Services
                 m.ClanId,
                 m.ClanName,
                 m.ClanRole,
-                m.Role,
                 m.CreateAt));
         }
     }

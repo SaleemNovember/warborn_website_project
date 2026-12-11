@@ -7,6 +7,5 @@ namespace WarbornWebAPI.DTOs
         int? ClanId,
         string? ClanName,
         string ClanRole,
-        string Role,
         DateTime CreateAt);
 }

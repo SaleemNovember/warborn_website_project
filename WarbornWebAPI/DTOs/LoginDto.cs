@@ -9,6 +9,7 @@ namespace WarbornWebAPI.DTOs
 
         [Required]
         [EmailAddress]
+        [MaxLength(254)]
         public string Email
         {
             get => _email;
