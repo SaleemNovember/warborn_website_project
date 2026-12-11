@@ -134,3 +134,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Exposed so the integration test project can boot the API with WebApplicationFactory.
+public partial class Program { }

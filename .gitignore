@@ -17,6 +17,8 @@ WarbornWebClient/.env
 # Backend
 WarbornWebAPI/bin/
 WarbornWebAPI/obj/
+WarbornWebAPI.Tests/bin/
+WarbornWebAPI.Tests/obj/
 WarbornWebAPI/appsettings.json
 WarbornWebAPI/.vs/
 WarbornWebAPI/*.http
