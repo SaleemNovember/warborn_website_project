@@ -65,13 +65,33 @@ namespace WarbornWebAPI.Services
 
         public async Task DeleteAccountAsync(int memberId, CancellationToken cancellationToken = default)
         {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
             var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
 
             if (member == null)
                 throw new NotFoundException();
 
+            var ledClans = await _db.Clans
+                .Where(c => c.LeaderId == member.Id)
+                .ToListAsync(cancellationToken);
+
+            foreach (var clan in ledClans)
+            {
+                await ClanCascade.RemoveAsync(_db, clan, cancellationToken);
+            }
+
+            var joinRequests = await _db.JoinClanRequests
+                .Where(j => j.MemberId == member.Id)
+                .ToListAsync(cancellationToken);
+
+            _db.JoinClanRequests.RemoveRange(joinRequests);
+
+            ClanMembership.Clear(member);
             _db.Members.Remove(member);
+
             await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         private string GenerateToken(Member member)

@@ -257,21 +257,7 @@ namespace WarbornWebAPI.Services
             if (clan == null)
                 throw new NotFoundException("Clan not found.");
 
-            var members = await _db.Members
-                .Where(m => m.ClanId == clanId)
-                .ToListAsync(cancellationToken);
-
-            foreach (var clanMember in members)
-            {
-                ClanMembership.Clear(clanMember);
-            }
-
-            var joinRequests = await _db.JoinClanRequests
-                .Where(j => j.ClanId == clanId)
-                .ToListAsync(cancellationToken);
-
-            _db.JoinClanRequests.RemoveRange(joinRequests);
-            _db.Clans.Remove(clan);
+            await ClanCascade.RemoveAsync(_db, clan, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
         }
     }
