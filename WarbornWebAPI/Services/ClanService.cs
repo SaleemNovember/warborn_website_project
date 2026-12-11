@@ -61,6 +61,8 @@ namespace WarbornWebAPI.Services
             if (await _db.Clans.AnyAsync(c => c.Name == request.Name, cancellationToken))
                 throw new BadRequestException("Clan name already exists.");
 
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
             var clan = new Clan
             {
                 Name = request.Name,
@@ -72,10 +74,10 @@ namespace WarbornWebAPI.Services
             _db.Clans.Add(clan);
             await _db.SaveChangesAsync(cancellationToken);
 
-            member.ClanId = clan.Id;
-            member.ClanName = clan.Name;
-            member.ClanRole = ClanRoles.Leader;
+            ClanMembership.Join(member, clan, ClanRoles.Leader);
             await _db.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
 
             return new ClanResponse(
                 clan.Id,
@@ -145,9 +147,21 @@ namespace WarbornWebAPI.Services
             if (newMember == null)
                 throw new NotFoundException();
 
-            newMember.ClanId = clanId;
-            newMember.ClanName = clan.Name;
-            newMember.ClanRole = ClanRoles.Militia;
+            if (newMember.ClanId != null)
+                throw new ConflictException("Member is already in a clan.");
+
+            var otherPendingRequests = await _db.JoinClanRequests
+                .Where(j => j.MemberId == targetMemberId
+                    && j.Id != joinRequest.Id
+                    && j.Status == JoinRequestStatuses.Pending)
+                .ToListAsync(cancellationToken);
+
+            foreach (var pendingRequest in otherPendingRequests)
+            {
+                pendingRequest.Status = JoinRequestStatuses.Rejected;
+            }
+
+            ClanMembership.Join(newMember, clan, ClanRoles.Militia);
             joinRequest.Status = JoinRequestStatuses.Accepted;
             await _db.SaveChangesAsync(cancellationToken);
         }
