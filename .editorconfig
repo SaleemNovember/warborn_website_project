@@ -1,0 +1,27 @@
+# EditorConfig — https://editorconfig.org
+# Baseline shared by Visual Studio, VS Code, Rider and any other editor that supports it.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{js,jsx,ts,tsx,json,jsonc,yml,yaml,css,scss,html,csproj,props,targets}]
+indent_size = 2
+
+[*.{md,markdown}]
+indent_size = 2
+# Markdown uses two trailing spaces for hard line breaks.
+trim_trailing_whitespace = false
+
+[*.cs]
+indent_size = 4
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
