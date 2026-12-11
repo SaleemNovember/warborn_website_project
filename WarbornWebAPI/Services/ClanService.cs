@@ -16,36 +16,103 @@ namespace WarbornWebAPI.Services
             _db = db;
         }
 
-        public async Task<List<ClanResponse>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<ClanResponse>> GetAllAsync(string? search, CancellationToken cancellationToken = default)
         {
-            return await _db.Clans
-                .Select(c => new ClanResponse(
-                    c.Id,
-                    c.Name,
-                    c.LeaderId,
-                    c.ClanRank,
-                    c.Description,
-                    c.CreateAt))
+            return await Project(
+                    ApplySearch(_db.Clans.AsNoTracking(), search)
+                        .OrderBy(c => c.Id))
                 .ToListAsync(cancellationToken);
+        }
+
+        public async Task<PagedResponse<ClanResponse>> GetPagedAsync(
+            PaginationQuery pagination,
+            CancellationToken cancellationToken = default)
+        {
+            var query = ApplySearch(_db.Clans.AsNoTracking(), pagination.Search);
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await Project(
+                    query
+                        .OrderBy(c => c.Id)
+                        .Skip(pagination.Skip)
+                        .Take(pagination.PageSize))
+                .ToListAsync(cancellationToken);
+
+            return new PagedResponse<ClanResponse>(
+                items,
+                pagination.Page,
+                pagination.PageSize,
+                totalCount);
         }
 
         public async Task<ClanResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var clan = await _db.Clans
-                .Where(c => c.Id == id)
-                .Select(c => new ClanResponse(
-                    c.Id,
-                    c.Name,
-                    c.LeaderId,
-                    c.ClanRank,
-                    c.Description,
-                    c.CreateAt))
+            var clan = await Project(_db.Clans.Where(c => c.Id == id))
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (clan == null)
                 throw new NotFoundException();
 
             return clan;
+        }
+
+        public async Task<List<MemberResponse>> GetMembersAsync(int clanId, CancellationToken cancellationToken = default)
+        {
+            if (!await _db.Clans.AnyAsync(c => c.Id == clanId, cancellationToken))
+                throw new NotFoundException("Clan not found.");
+
+            return await _db.Members
+                .AsNoTracking()
+                .Where(m => m.ClanId == clanId)
+                .OrderByDescending(m => m.ClanRole == ClanRoles.Leader)
+                .ThenBy(m => m.Name)
+                .Select(m => new MemberResponse(
+                    m.Id,
+                    m.Name,
+                    m.DuelRank,
+                    m.ClanId,
+                    m.ClanName,
+                    m.ClanRole,
+                    m.Role,
+                    m.CreateAt))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<JoinClanRequestResponse>> GetPendingJoinRequestsAsync(
+            int memberId,
+            int clanId,
+            CancellationToken cancellationToken = default)
+        {
+            var member = await _db.Members.FindAsync(new object?[] { memberId }, cancellationToken);
+
+            if (member == null)
+                throw new NotFoundException();
+
+            if (member.ClanId != clanId || member.ClanRole != ClanRoles.Leader)
+                throw new ForbiddenException();
+
+            if (!await _db.Clans.AnyAsync(c => c.Id == clanId, cancellationToken))
+                throw new NotFoundException("Clan not found.");
+
+            return await _db.JoinClanRequests
+                .AsNoTracking()
+                .Where(j => j.ClanId == clanId && j.Status == JoinRequestStatuses.Pending)
+                .Join(
+                    _db.Members.AsNoTracking(),
+                    j => j.MemberId,
+                    m => m.Id,
+                    (j, m) => new { Request = j, Member = m })
+                .OrderBy(x => x.Request.CreatedAt)
+                .ThenBy(x => x.Request.Id)
+                .Select(x => new JoinClanRequestResponse(
+                    x.Request.Id,
+                    x.Request.ClanId,
+                    x.Request.MemberId,
+                    x.Member.Name,
+                    x.Member.DuelRank,
+                    x.Request.CreatedAt))
+                .ToListAsync(cancellationToken);
         }
 
         public async Task<ClanResponse> CreateAsync(int memberId, CreateClanDto request, CancellationToken cancellationToken = default)
@@ -259,6 +326,29 @@ namespace WarbornWebAPI.Services
 
             await ClanCascade.RemoveAsync(_db, clan, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        private static IQueryable<Clan> ApplySearch(IQueryable<Clan> query, string? search)
+        {
+            if (string.IsNullOrWhiteSpace(search))
+                return query;
+
+            var term = search.Trim();
+
+            return query.Where(c =>
+                c.Name.Contains(term) ||
+                (c.Description != null && c.Description.Contains(term)));
+        }
+
+        private static IQueryable<ClanResponse> Project(IQueryable<Clan> query)
+        {
+            return query.Select(c => new ClanResponse(
+                c.Id,
+                c.Name,
+                c.LeaderId,
+                c.ClanRank,
+                c.Description,
+                c.CreateAt));
         }
     }
 }

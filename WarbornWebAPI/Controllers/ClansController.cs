@@ -17,16 +17,45 @@ namespace WarbornWebAPI.Controllers
             _clanService = clanService;
         }
 
+        /// <summary>
+        /// Lists clans ordered by id. Without page/pageSize the response is the
+        /// legacy array; providing either returns a paged envelope.
+        /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetAllClans(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAllClans(
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            [FromQuery] string? search,
+            CancellationToken cancellationToken)
         {
-            return Ok(await _clanService.GetAllAsync(cancellationToken));
+            var pagination = PaginationQuery.FromQuery(page, pageSize, search);
+
+            if (pagination.IsPaged)
+                return Ok(await _clanService.GetPagedAsync(pagination, cancellationToken));
+
+            return Ok(await _clanService.GetAllAsync(pagination.Search, cancellationToken));
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetClan(int id, CancellationToken cancellationToken)
         {
             return Ok(await _clanService.GetByIdAsync(id, cancellationToken));
+        }
+
+        [HttpGet("{id}/members")]
+        public async Task<IActionResult> GetClanMembers(int id, CancellationToken cancellationToken)
+        {
+            return Ok(await _clanService.GetMembersAsync(id, cancellationToken));
+        }
+
+        [Authorize]
+        [HttpGet("{id}/join-requests")]
+        public async Task<IActionResult> GetPendingJoinRequests(int id, CancellationToken cancellationToken)
+        {
+            return Ok(await _clanService.GetPendingJoinRequestsAsync(
+                User.GetRequiredMemberId(),
+                id,
+                cancellationToken));
         }
 
         [Authorize]

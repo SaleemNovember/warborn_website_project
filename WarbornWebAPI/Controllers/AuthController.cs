@@ -34,6 +34,15 @@ namespace WarbornWebAPI.Controllers
         }
 
         [Authorize]
+        [HttpGet("me")]
+        public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
+        {
+            return Ok(await _authService.GetCurrentUserAsync(
+                User.GetRequiredMemberId(),
+                cancellationToken));
+        }
+
+        [Authorize]
         [HttpDelete("delete")]
         public async Task<IActionResult> DeleteAccount(CancellationToken cancellationToken)
         {

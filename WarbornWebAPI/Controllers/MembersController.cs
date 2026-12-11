@@ -17,10 +17,23 @@ namespace WarbornWebAPI.Controllers
             _memberService = memberService;
         }
 
+        /// <summary>
+        /// Lists members ordered by id. Without page/pageSize the response is the
+        /// legacy array; providing either returns a paged envelope.
+        /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetAllMembers(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAllMembers(
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            [FromQuery] string? search,
+            CancellationToken cancellationToken)
         {
-            return Ok(await _memberService.GetAllAsync(cancellationToken));
+            var pagination = PaginationQuery.FromQuery(page, pageSize, search);
+
+            if (pagination.IsPaged)
+                return Ok(await _memberService.GetPagedAsync(pagination, cancellationToken));
+
+            return Ok(await _memberService.GetAllAsync(pagination.Search, cancellationToken));
         }
 
         [HttpGet("{id}")]

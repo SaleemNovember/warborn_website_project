@@ -77,6 +77,29 @@ namespace WarbornWebAPI.Services
                 member.CreateAt);
         }
 
+        public async Task<CurrentUserResponse> GetCurrentUserAsync(int memberId, CancellationToken cancellationToken = default)
+        {
+            var member = await _db.Members
+                .AsNoTracking()
+                .Where(m => m.Id == memberId)
+                .Select(m => new CurrentUserResponse(
+                    m.Id,
+                    m.Name,
+                    m.Email,
+                    m.Role,
+                    m.DuelRank,
+                    m.ClanId,
+                    m.ClanName,
+                    m.ClanRole,
+                    m.CreateAt))
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (member == null)
+                throw new NotFoundException("Member not found.");
+
+            return member;
+        }
+
         public async Task DeleteAccountAsync(int memberId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
